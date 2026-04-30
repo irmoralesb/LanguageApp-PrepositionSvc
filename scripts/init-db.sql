@@ -6,11 +6,6 @@ BEGIN
     CREATE DATABASE IdentityDB;
 END;
 
-IF DB_ID(N'PhrasalVerbsDB') IS NULL
-BEGIN
-    CREATE DATABASE PhrasalVerbsDB;
-END;
-
 IF DB_ID(N'PrepositionsDB') IS NULL
 BEGIN
     CREATE DATABASE PrepositionsDB;

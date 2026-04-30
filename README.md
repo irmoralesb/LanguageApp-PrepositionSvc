@@ -1,8 +1,8 @@
-# LanguageApp Phrasal Verbs Service
+# LanguageApp Prepositions Service
 
-Backend API for **phrasal verb catalog**, **user learning profiles**, **languages**, and **generated writing exercises**. Generation and grading use an **LLM** behind a **provider abstraction** (**LangChain** `init_chat_model`).
+Backend API for **preposition / function-word practice** (**catalog of practice terms**), **user learning profiles**, **languages**, and **generated writing exercises**. Generation and grading use an **LLM** behind a **provider abstraction** (**LangChain** `init_chat_model`).
 
-It is a consumer of the **Identity Service**: callers send **JWT access tokens** issued there. The **`service_name`** in settings must align with **`roles`** claim keys produced by Identity so **RBAC** works.
+It is a consumer of the **Identity Service**: callers send **JWT access tokens** issued there. The **`service_name`** in settings must align with **`roles`** claim keys produced by Identity so **RBAC** works (e.g. **`prepositions-service`** with roles like **`prepositions-user`**).
 
 ---
 
@@ -15,13 +15,13 @@ flowchart TB
     subgraph clients["Clients"]
         Web["LanguageApp-Web"]
     end
-    subgraph phrasal["Phrasal Verbs Service"]
+    subgraph prepositions["Prepositions Service"]
         subgraph api["application"]
             R["FastAPI routers\n(e.g. /api/v1/...)"]
             SCH["Pydantic schemas"]
         end
         subgraph app_svc["application/services"]
-            PV["PhrasalVerbCatalogService"]
+            PTC["PracticeTermCatalogService"]
             UP["UserProfileService"]
             EX["ExerciseService\n(+ LLM)"]
             AUTHZ["AuthorizationService\n(roles from JWT)"]
@@ -33,7 +33,7 @@ flowchart TB
             DB[("Azure SQL /\nMicrosoft SQL Server")]
             AZ["Azure Monitor\n(logging, traces, metrics)"]
         end
-        R --> SCH --> PV
+        R --> SCH --> PTC
         R --> EX
         REP --> DB
         EX --> LLM
@@ -41,13 +41,13 @@ flowchart TB
         TS -.-> AUTHZ
     end
     Id["Identity Service\nJWT mint"] -.->|"same SECRET"| TS
-    Web -->|"Bearer JWT"| phrasal
+    Web -->|"Bearer JWT"| prepositions
 ```
 
 **JWT flow**
 
 1. **`TokenService`** decodes Bearer tokens (**`secret_token_key`** and **`auth_algorithm`** must match Identity).
-2. **`UserClaims`** holds **`roles`**: **`{ "<service-name>": ["role1", ...] }`**.
+2. **`UserClaims`** holds **`roles`**: **`{ "<service-name>": ["role1", ...] }`** (for this API, typically **`prepositions-service`**).
 3. **`AuthorizationService`** reads **`service_name`** from settings and validates required roles (`check_role`, etc.).
 
 **Exercise generation**
@@ -76,7 +76,7 @@ Prompts live in **`infrastructure/llm/prompts.py`**. **`LangChainProvider`** use
 - **Azure SQL / SQL Server** with ODBC (**Driver 18**).
 - **`LLM_API_KEY`** and network access for the chosen **`LLM_PROVIDER`** (OpenAI, Anthropic, etc., per **`requirements.txt`**).
 - Matching **JWT signing** configuration as **Identity**: **`SECRET_TOKEN_KEY`**, **`AUTH_ALGORITHM`**.
-- **`SERVICE_ID`** and **`SERVICE_NAME`** registered consistently in Identity (service catalog / RBAC).
+- **`SERVICE_ID`** and **`SERVICE_NAME`** registered consistently in Identity (service catalog / RBAC), e.g. **`prepositions-service`**.
 
 ---
 
@@ -100,7 +100,7 @@ For Azure-hosted apps, **`SQLCONNSTR_*`**-style overrides are supported (**`mode
 
 ## Database setup and migrations
 
-1. Create the target database on SQL Server/Azure SQL.
+1. Create the target database on SQL Server/Azure SQL (e.g. **`PrepositionsDB`**).
 
 2. Point **`DATABASE_MIGRATION_URL`** (Alembic) and **`DATABASE_URL`** (runtime) per **`.env_template`**.
 
@@ -120,12 +120,12 @@ Alembic uses **`DATABASE_MIGRATION_URL`** (**`alembic/env.py`**), models under *
 python -m venv .venv
 .venv\Scripts\activate
 python -m pip install -r requirements.txt
-uvicorn main:app --reload --host 127.0.0.1 --port 8001
+uvicorn main:app --reload --host 127.0.0.1 --port 8002
 ```
 
-Use **`--port`** that matches your **`LanguageApp-Web`** **`VITE_API_PHRASAL_VERBS_URL`**.
+Use **`--port`** that matches your **`LanguageApp-Web`** **`VITE_API_PREPOSITIONS_URL`**.
 
-Swagger: **`http://127.0.0.1:8001/docs`** (default `/docs` for FastAPI).
+Swagger: **`http://127.0.0.1:8002/docs`** (adjust host/port if you changed them).
 
 ---
 
@@ -147,4 +147,4 @@ python -m pytest tests -v
 | Project | Relationship |
 | --- | --- |
 | **`LanguageApp-IdentitySvc`** | Issues JWTs consumed here; **`SERVICE_NAME`** must match JWT `roles` keys |
-| **`LanguageApp-Web`** | SPA exercising login + Phrasal Verbs UX |
+| **`LanguageApp-Web`** | SPA with **Prepositions** practice UX (`VITE_API_PREPOSITIONS_URL`) |
