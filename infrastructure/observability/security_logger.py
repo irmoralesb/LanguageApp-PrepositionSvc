@@ -1,5 +1,5 @@
 """
-Centralized security activity logger for the Phrasal Verbs service.
+Centralized security activity logger for the Prepositions service.
 
 Combines structured logging (Azure Monitor) and metrics recording for
 authentication, authorization, and access-denial events. Designed to be
