@@ -29,6 +29,7 @@ from application.routers import (
     practice_term_router,
     user_profile_router,
     exercise_router,
+    multiple_prepositions_exercise_router,
 )
 from infrastructure.observability.logging.azure_handler import (
     setup_azure_handler,
@@ -280,6 +281,7 @@ app.include_router(language_router.router)
 app.include_router(practice_term_router.router)
 app.include_router(user_profile_router.router)
 app.include_router(exercise_router.router)
+app.include_router(multiple_prepositions_exercise_router.router)
 
 
 @app.get("/")

@@ -9,11 +9,18 @@ from infrastructure.repositories.language_repository import LanguageRepository
 from infrastructure.repositories.practice_term_repository import PracticeTermRepository
 from infrastructure.repositories.user_profile_repository import UserProfileRepository
 from infrastructure.repositories.exercise_repository import ExerciseRepository
+from infrastructure.repositories.multiple_prepositions_exercise_repository import (
+    MultiplePrepositionsExerciseRepository,
+)
 from application.services.token_service import TokenService
 from application.services.authorization_service import AuthorizationService
 from application.services.practice_term_catalog_service import PracticeTermCatalogService
 from application.services.user_profile_service import UserProfileService
 from application.services.exercise_service import ExerciseService
+from application.services.multiple_prepositions_exercise_service import (
+    MultiplePrepositionsExerciseService,
+)
+from application.services.prompt_token_service import PromptTokenService
 from domain.entities.token_claims import UserClaims
 from domain.exceptions.auth_errors import MissingRoleError
 from domain.interfaces.llm_provider import LLMProviderInterface
@@ -44,6 +51,16 @@ def get_user_profile_repository(db: Annotated[AsyncSession, Depends(get_db_sessi
 
 def get_exercise_repository(db: Annotated[AsyncSession, Depends(get_db_session)]) -> ExerciseRepository:
     return ExerciseRepository(db)
+
+
+def get_multiple_prepositions_exercise_repository(
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> MultiplePrepositionsExerciseRepository:
+    return MultiplePrepositionsExerciseRepository(db)
+
+
+def get_prompt_token_service() -> PromptTokenService:
+    return PromptTokenService(secret_key=app_settings.secret_token_key)
 
 
 def get_llm_provider() -> LLMProviderInterface:
@@ -78,6 +95,22 @@ def get_exercise_service(
     llm: Annotated[LLMProviderInterface, Depends(get_llm_provider)],
 ) -> ExerciseService:
     return ExerciseService(exercise_repo, term_repo, profile_repo, language_repo, llm)
+
+
+def get_multiple_prepositions_exercise_service(
+    exercise_repo: Annotated[
+        MultiplePrepositionsExerciseRepository,
+        Depends(get_multiple_prepositions_exercise_repository),
+    ],
+    term_repo: Annotated[PracticeTermRepository, Depends(get_practice_term_repository)],
+    profile_repo: Annotated[UserProfileRepository, Depends(get_user_profile_repository)],
+    language_repo: Annotated[LanguageRepository, Depends(get_language_repository)],
+    llm: Annotated[LLMProviderInterface, Depends(get_llm_provider)],
+    prompt_token_svc: Annotated[PromptTokenService, Depends(get_prompt_token_service)],
+) -> MultiplePrepositionsExerciseService:
+    return MultiplePrepositionsExerciseService(
+        exercise_repo, term_repo, profile_repo, language_repo, llm, prompt_token_svc,
+    )
 
 
 def get_token_service() -> TokenService:
@@ -131,6 +164,10 @@ LanguageRepoDep = Annotated[LanguageRepository, Depends(get_language_repository)
 PracticeTermSvcDep = Annotated[PracticeTermCatalogService, Depends(get_practice_term_catalog_service)]
 UserProfileSvcDep = Annotated[UserProfileService, Depends(get_user_profile_service)]
 ExerciseSvcDep = Annotated[ExerciseService, Depends(get_exercise_service)]
+MultiplePrepositionsExerciseSvcDep = Annotated[
+    MultiplePrepositionsExerciseService,
+    Depends(get_multiple_prepositions_exercise_service),
+]
 TokenSvcDep = Annotated[TokenService, Depends(get_token_service)]
 CurrentUserDep = Annotated[UserClaims, Depends(get_authenticated_user)]
 AuthzSvcDep = Annotated[AuthorizationService, Depends(get_authorization_service)]
