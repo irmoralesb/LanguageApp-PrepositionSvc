@@ -1,7 +1,7 @@
 import datetime
 import uuid
 
-from sqlalchemy import String, Boolean, ForeignKey, Text, func, UniqueConstraint
+from sqlalchemy import String, Boolean, ForeignKey, Integer, Text, func, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.mssql import UNIQUEIDENTIFIER, DATETIME2
 
@@ -133,4 +133,50 @@ class ExerciseResultDataModel(Base):
     created_at: Mapped[datetime.datetime] = mapped_column(
         DATETIME2(precision=6), server_default=func.sysutcdatetime(), nullable=False)
 
+    practice_term = relationship("PracticeTermDataModel", lazy="joined")
+
+
+class MultiplePrepositionsExerciseResultDataModel(Base):
+    __tablename__ = "multiple_prepositions_exercise_results"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UNIQUEIDENTIFIER(as_uuid=True), default=uuid.uuid4, primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UNIQUEIDENTIFIER(as_uuid=True), nullable=False, index=True)
+    target_language_code: Mapped[str] = mapped_column(String(10), nullable=False)
+    sentence_native: Mapped[str] = mapped_column(Text, nullable=False)
+    sentence_target: Mapped[str] = mapped_column(Text, nullable=False)
+    user_answer: Mapped[str] = mapped_column(Text, nullable=False)
+    attempt_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    is_correct: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    feedback: Mapped[str] = mapped_column(Text, nullable=False)
+    revealed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime.datetime] = mapped_column(
+        DATETIME2(precision=6), server_default=func.sysutcdatetime(), nullable=False)
+
+    terms = relationship(
+        "MultiplePrepositionsExerciseResultTermDataModel",
+        back_populates="result",
+        lazy="selectin",
+        cascade="all, delete-orphan",
+    )
+
+
+class MultiplePrepositionsExerciseResultTermDataModel(Base):
+    __tablename__ = "multiple_prepositions_exercise_result_terms"
+
+    result_id: Mapped[uuid.UUID] = mapped_column(
+        UNIQUEIDENTIFIER(as_uuid=True),
+        ForeignKey("multiple_prepositions_exercise_results.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    practice_term_id: Mapped[uuid.UUID] = mapped_column(
+        UNIQUEIDENTIFIER(as_uuid=True),
+        ForeignKey("practice_terms.id"),
+        primary_key=True,
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    result = relationship(
+        "MultiplePrepositionsExerciseResultDataModel", back_populates="terms")
     practice_term = relationship("PracticeTermDataModel", lazy="joined")
